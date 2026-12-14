@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barcelona Craft Beer Map</title>
+<meta name="claude:search" content="An interactive map of 38 craft beer venues in Barcelona: bars, brewpubs, taprooms, breweries and bottle shops. Filter by type, search by name or neighbourhood, sort by taps or bottles, tap a pin for details and save favourites into a personal crawl list. Warm amber and brown beer-hall look; similar to a pub crawl map or craft beer guide.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#faf6ef;--card:#fff;--ink:#2a211b;--muted:#7a6a5c;--line:#e6dccd;--accent:#c8741a;--land:#efe6d6;--sea:#bcd4dc;--green:#d3dfbb;--road:#e0d3bd;--shadow:0 2px 10px rgba(60,40,20,.12)}
+@media(prefers-color-scheme:dark){:root{--bg:#1b1612;--card:#262019;--ink:#f1e8da;--muted:#a8998a;--line:#3a3128;--accent:#e8953a;--land:#2b2520;--sea:#1f3340;--green:#2f3b2a;--road:#3a3128;--shadow:0 2px 10px rgba(0,0,0,.5)}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:18px 16px 10px;max-width:1280px;margin:0 auto}
+h1{margin:0;font-size:1.55rem;letter-spacing:-.01em}
+.sub{margin:2px 0 0;color:var(--muted);font-size:.9rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.stat b{display:block;font-size:1.25rem;line-height:1.1}
+.stat span{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+@media(max-width:520px){.stat b{font-size:1.05rem}.stat span{font-size:.62rem}}
+</style>
+<header>
+  <h1>Barcelona Craft Beer Map</h1>
+  <p class="sub">38 venues from the brochure map, with taps, bottle counts and background on the breweries.</p>
+  <div class="stats" id="stats"></div>
+</header>
+
+<style>
+.wrap{max-width:1280px;margin:0 auto;padding:0 16px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+.controls{display:flex;flex-direction:column;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px;font-size:.82rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:34px}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip small{opacity:.7}
+.row{display:flex;gap:8px}
+.row input,.row select{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;min-height:40px}
+.row select{flex:0 0 auto}
+.mapbox{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)}
+#map{height:58vh;min-height:360px;background:var(--land)}
+.legend{position:absolute;left:8px;bottom:8px;z-index:500;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:.7rem;color:var(--muted);max-width:230px}
+.panel{display:flex;flex-direction:column;min-height:0}
+.count{font-size:.8rem;color:var(--muted);margin:2px 2px 6px}
+.list{display:flex;flex-direction:column;gap:6px;overflow:auto}
+.item{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;cursor:pointer;text-align:left;width:100%}
+.item:hover{border-color:var(--accent)}
+.item.active{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+.badge{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.78rem;color:#fff}
+.item .nm{font-weight:600;line-height:1.2}
+.item .meta{font-size:.76rem;color:var(--muted)}
+.nums{font-size:.74rem;color:var(--muted);text-align:right;white-space:nowrap}
+.nums b{color:var(--ink)}
+.star{background:none;border:0;cursor:pointer;font-size:1.15rem;line-height:1;padding:4px;color:var(--muted)}
+.star.on{color:#e0a400}
+.empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+.picks{display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:.85rem}
+.picks.show{display:block}
+.picks ol{margin:6px 0 8px 18px;padding:0}
+.picks button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 10px;cursor:pointer}
+.picks textarea{width:100%;margin-top:6px;min-height:80px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+.note{font-size:.76rem;color:var(--muted);margin-top:4px}
+@media(min-width:900px){
+  .wrap{grid-template-columns:380px 1fr;grid-template-rows:auto 1fr;align-items:start}
+  .controls{grid-column:1/3}
+  .panel{height:calc(100vh - 290px);min-height:480px}
+  .list{flex:1}
+  #map{height:calc(100vh - 290px);min-height:480px}
+  .controls{flex-direction:row;align-items:center;flex-wrap:wrap}
+  .chips{flex:1}
+  .row{flex:0 0 360px}
+}
+</style>
+<main class="wrap">
+  <div class="controls">
+    <div class="chips" id="chips" role="group" aria-label="Filter by venue type"></div>
+    <div class="row">
+      <input id="q" type="search" placeholder="Search name, street, neighbourhood" aria-label="Search venues">
+      <select id="sort" aria-label="Sort venues">
+        <option value="n">Map number</option>
+        <option value="near" disabled>Nearest (tap Near me)</option>
+        <option value="taps">Most taps</option>
+        <option value="bottles">Most bottles</option>
+        <option value="name">Name A–Z</option>
+      </select>
+      <button class="chip" id="loc" type="button">📍 Near me</button>
+    </div>
+  </div>
+
+  <section class="panel" aria-label="Venue list">
+    <div class="note" id="status" aria-live="polite"></div>
+    <div class="count" id="count"></div>
+    <div class="picks" id="picks"></div>
+    <div class="list" id="list"></div>
+    <p class="note">Taps and bottle counts are read off the printed brochure map. Pins start from approximate positions (dashed) and are then matched to each venue with OpenStreetMap’s search, by street address first and by name as a fallback. Map data © OpenStreetMap contributors.</p>
+  </section>
+
+  <div class="mapbox">
+    <div id="map" aria-label="Map of craft beer venues in Barcelona"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+</main>
+
+<style>
+.pin{background:none;border:0}
+.pin span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid #fff;font:700 12px/1 system-ui,sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.45);transition:transform .15s}
+.pin.approx span{opacity:.62;border-style:dashed}
+.pin.sel span{transform:scale(1.35);box-shadow:0 0 0 3px rgba(200,116,26,.55),0 1px 6px rgba(0,0,0,.5)}
+.hood{background:none;border:0;pointer-events:none}
+.hood span{display:block;white-space:nowrap;transform:translate(-50%,-50%);font:600 10px/1 system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);opacity:.75}
+.hood.big span{font-size:11px;opacity:.5}
+.leaflet-container{font:inherit}
+.leaflet-popup-content-wrapper{border-radius:14px;background:var(--card);color:var(--ink)}
+.leaflet-popup-tip{background:var(--card)}
+.leaflet-popup-content{margin:12px 14px;min-width:210px}
+.pp h3{margin:0 0 2px;font-size:1.05rem;line-height:1.2}
+.pp .tag{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;border-radius:6px;padding:2px 7px;margin-bottom:6px}
+.pp .ad{font-size:.84rem;color:var(--muted)}
+.pp .g{display:flex;gap:8px;margin:8px 0}
+.pp .g div{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:5px 8px;text-align:center}
+.pp .g b{display:block;font-size:1.15rem;line-height:1.1}
+.pp .g span{font-size:.66rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.pp p{margin:6px 0;font-size:.85rem}
+.pp .acts{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.pp a{color:var(--accent);font-weight:600;font-size:.84rem}
+.pp .src{font-size:.72rem;color:var(--muted)}
+.pp .warn{font-size:.76rem;color:#b3541b}
+.pp .pickbtn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:4px 9px;cursor:pointer;font-size:.82rem}
+.pp .pickbtn.on{background:#e0a400;color:#2a211b;border-color:#e0a400}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function(){
+var CATS={
+  bar:{label:'Bar-restaurant',es:'Bar-Restaurant',color:'#6b4a35',fg:'#fff',desc:'Places to enjoy quality beer with food'},
+  brewpub:{label:'Brewpub',es:'Brewpub',color:'#b5541c',fg:'#fff',desc:'Brews its own beer on the premises'},
+  taproom:{label:'Taproom',es:'Taproom',color:'#e0a400',fg:'#2a211b',desc:'Bar attached to a brewery'},
+  fabrica:{label:'Brewery',es:'Fàbrica',color:'#2f3a45',fg:'#fff',desc:'Tasting room next to the brewing plant'},
+  shop:{label:'Bottle shop',es:'Botiga-tienda',color:'#e2582a',fg:'#fff',desc:'Online or physical shop with hundreds of labels'}
+};
+function V(n,name,cat,addr,hood,taps,bottles,lat,lng,note,flag,src){return{n:n,name:name,cat:cat,addr:addr,hood:hood,taps:taps,bottles:bottles,lat:lat,lng:lng,note:note||'',flag:flag||'',src:src||''}}
+var VENUES=[
+V(1,'Barna Brew Born','bar','Basses de Sant Pere, 10','Born / Sant Pere',10,15,41.3883,2.1768,'Brewery-run bar in the old town, a few steps from Via Laietana.'),
+V(2,'Bèsties Pardes','bar','Carrer Congost, 29','Guinardó / Carmel',11,25,41.4140,2.1670,'A neighbourhood bar well outside the tourist core, on the hillside north of Gràcia.'),
+V(3,'BierCaB','bar','Muntaner, 55','Eixample Esquerra',30,690,41.3890,2.1545,'Bills itself as the home of the best craft beer in Barcelona and is run by a team of beer professionals. 30 taps is the most on the map.','','Expedia guide'),
+V(4,'Bodega Fermin','bar','Carrer Sant Carles, 18','Barceloneta',7,70,41.3790,2.1890,'Bodega-style spot in Barceloneta (listed under La Barceloneta).'),
+V(5,'CatBar','bar','Carrer de la Mercè, 29','Gòtic / Mercè',9,20,41.3801,2.1827,'Small bar on the Mercè side of the Gothic Quarter, close to the waterfront.'),
+V(6,'Els 4Gats','bar','Montsió, 3 bis','Gòtic',1,34,41.3862,2.1735,'Historic Modernist café-restaurant (opened 1897), a famous artists’ hangout. Only one tap here, so go for the setting and the bottle list.'),
+V(7,'La Sitgetana Lesseps','bar','Av. Vallcarca, 52','Vallcarca / Lesseps',6,16,41.4113,2.1495,'Barcelona outpost of La Sitgetana, the craft brewery founded in Sitges in April 2014 by Markus and Axel Neumann, Mercè Rafecas and Manel Andreu.','','Time Out'),
+V(8,'Crown Cerveza','bar','Carrer de la Dagueria, 12','Gòtic',10,100,41.3826,2.1775,'Bar-restaurant on a narrow street in the Gothic Quarter, with a 100-bottle fridge.'),
+V(9,'El Tap','bar','Constança, 8, PB 2','Les Corts',12,10,41.3895,2.1370,'Café-style bar in Les Corts with 12 taps but a short bottle list.'),
+V(10,'Estraperlo Barceloneta','bar','Carrer Atlàntida, 65','Barceloneta',7,0,41.3770,2.1908,'Tap-only: seven draft lines and no bottles. Maresme Brewery also makes a beer called Estraperlo; any link between the two is unconfirmed.'),
+V(11,'La Europea by Espiga','bar','Carrer del Vallespir, 96','Sants',6,40,41.3780,2.1345,'Linked to the Espiga craft beer group, which also runs the two shops (#34 and #35).'),
+V(12,'Hoppiness','bar','Ramon Turró, 180','Poblenou',14,40,41.3990,2.1985,'Opened on Carrer de Ramon Turró in Sant Martí in the late 2010s, in a part of the city that was changing fast.','','Micro Pub Adventures'),
+V(13,'La Cerveseria Clandestina','bar','Còrsega, 611','Eixample Dreta',12,70,41.4010,2.1790,'Opened in the early 2010s in a ground-floor premises on Carrer de Còrsega.','','Micro Pub Adventures'),
+V(14,'La Rovira','bar','Rabassa, 23','Gràcia / El Coll',18,100,41.4115,2.1600,'18 taps and 100 bottles, a big list for a hillside neighbourhood bar.'),
+V(15,'La Taverna “El Racó de Sants”','bar','Guadiana, 6','Sants / La Bordeta',7,70,41.3730,2.1345,'Local tavern in Sants with a surprisingly deep 70-bottle list.'),
+V(16,'Lambicus Bar','bar','Tamarit, 107','Sant Antoni',10,500,41.3750,2.1590,'The name points to Belgian lambic and sour beers. 500 bottles is the deepest list among the bars here, apart from BierCaB. It has a sister shop (#36).'),
+V(17,'Missa Bar','bar','Carrer Jesús, 16','Gràcia',11,30,41.4045,2.1575,'Gràcia bar with a lively side, since the map flags music and cocktails.'),
+V(18,'Nemesis Craft Brewery','bar','Galileu, 97','Sants / Les Corts',10,100,41.3800,2.1330,'Craft beer bar in the Sants area with 10 taps and 100 bottles.'),
+V(19,'Noumades','bar','Casp, 55','Eixample Dreta',14,50,41.3915,2.1735,'Bar-restaurant on Carrer de Casp, close to Passeig de Sant Joan.'),
+V(20,'Wawel Restobar','bar','Carrer de Sicília, 330','Sagrada Família',8,50,41.4000,2.1780,'Resto-bar near the Sagrada Família, so handy after a visit.'),
+V(21,'Brew Pub Le Sec','brewpub','Margarit, 52 local 2','Poble-sec',8,50,41.3745,2.1640,'Brewpub on Carrer de Margarit. The legendary Cerveseria Jazz (since 1992, Margarit 43) is nearby.','','Hop Culture'),
+V(22,'Garage Beer Co Universitat','brewpub','Carrer del Consell de Cent, 261','Eixample Esquerra',12,20,41.3885,2.1610,'Garage’s original brewpub, opened in 2015 next to Plaça Universitat and still used for mixed-fermentation beers. Founded by Italian brewer Alberto Zamborlin and Briton James Welsh. In 2017 a €500,000 crowdfunding round (the biggest in Spanish brewing) paid for the main brewery in Sant Andreu. Hours on its site: Mon–Thu 17:00–24:00, Fri 17:00–03:00, Sat 16:00–03:00. Check before going.','','garagebeer.co, Good Beer Hunting'),
+V(23,'La Cervesera Artesana','brewpub','Carrer de Sant Agustí, 14','Gràcia',17,100,41.4040,2.1555,'Brewpub with the brass kettles in view, brick walls and Catalan tapas.','','Airbnb listing'),
+V(24,'La Sitgetana x Orient Street Brewery','brewpub','Carrer Parlament, 45','Sant Antoni',8,60,41.3768,2.1625,'A collaboration venue between La Sitgetana (Sitges, founded 2014) and Orient Street Brewery, on Sant Antoni’s Carrer Parlament, a street known for its bars.'),
+V(25,'Cervesa Sant Jordi Tabarlot','taproom','Sant Pau, 4','Raval',15,6,41.3792,2.1735,'A team-up between a Catalan craft brewery and the Tabarlot kitchen in the old town. 15 taps and almost no bottles, so it is a draft-first stop.','','Micro Pub Adventures'),
+V(26,'Garage Beer Co Poblenou','taproom','Passeig de Calvell, 45','Poblenou',19,25,41.3975,2.1995,'Garage’s taproom, opened in 2021 between the Rambla de Poblenou and the beach, with a big, half-hidden terrace. No bookings. Hours on its site: Mon–Thu 17:00–24:00, Fri 17:00–01:00, Sat 13:00–01:00, Sun 13:00–24:00. Check before going.','','garagebeer.co, Time Out'),
+V(27,'La Més Petita by Galactic Bear','taproom','Address not fully legible on the print','Eixample Esquerra (approx.)',15,100,41.3830,2.1480,'The small sibling of the Galactic Bear brewery (#29). Time Out lists it in the Nova Esquerra de l’Eixample.','addr','Time Out'),
+V(28,'Maresme Brewery Taproom','taproom','Carrer de Sepúlveda (number unclear on print)','Sant Antoni',15,30,41.3815,2.1610,'The brewery began in 2017 in Montgat, just north of Barcelona, when two friends set it up. The Sant Antoni taproom serves Maresme #1 (Helles) and #2 (Märzen) along with tapas and burgers. Another listing gives Sepúlveda 164.','addr','barcelona.com, beertasting.com'),
+V(29,'Galactic Bear Brewing Co','fabrica','Carrer de Roger de Flor, 272','Sagrada Família',null,null,41.4020,2.1760,'A micro-brewery and artisan cellar (“Micro cervecería y bodega artesana”). The owner offers grain-to-glass brewery tours in English, Spanish and Italian. The numbers next to this entry are unclear on the print.','nums','Airbnb listing'),
+V(30,'La Cervesera del Poblenou','fabrica','Address partly legible on the print (…, 27)','Poblenou (approx.)',null,null,41.4005,2.2035,'Brewery tasting room in Poblenou. The street name and the numbers are hard to read on the print, so this pin is a rough guess.','addr nums'),
+V(31,'Base Camp Craft Beer','shop','Carrer del Topazi, 16','Gràcia',4,200,41.4045,2.1600,'Craft beer shop in Gràcia with 200 labels and four taps listed.'),
+V(32,'Beerstore Barcelona','shop','Provença, 495','Eixample Dreta',6,600,41.4040,2.1725,'Big shop with 600 labels and 6 taps listed.'),
+V(33,'Belgasonline.com','shop','Rocafort, 9','Sant Antoni',0,700,41.3745,2.1560,'Belgian beers delivered to your door. 700 labels and no taps. It shares its address with Lambicus Shop (#36).'),
+V(34,'Espiga Craft Beer Shop – Rosses i Torrades','shop','Consell de Cent, 192','Eixample Esquerra',3,200,41.3875,2.1575,'One of two Espiga shops on the map (see also #35).'),
+V(35,'Espiga Craft Beer Shop – Sagrada Família','shop','Provença, 365','Eixample Dreta',4,100,41.3985,2.1660,'The second Espiga shop, with 4 taps and 100 labels.'),
+V(36,'Lambicus Shop','shop','Rocafort, 9','Sant Antoni',0,600,41.3746,2.1562,'The shop side of Lambicus Bar (#16), with 600 labels. It shares a door with Belgasonline (#33).'),
+V(37,'Okasional Beer','shop','Carrer Casanova, 11','Eixample Esquerra',6,300,41.3850,2.1600,'Shop in the central Eixample with 300 labels and six taps listed.'),
+V(38,'Sol de Gràcia','shop','Xiquets de Valls, 9','Gràcia',3,1200,41.4030,2.1565,'The deepest cellar on the map, at 1,200 bottles.')
+];
+
+var css=function(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()};
+var map=L.map('map',{zoomControl:true,minZoom:12,maxZoom:18,zoomSnap:.5,attributionControl:true,preferCanvas:false});
+map.setView([41.3925,2.1690],13);map.attributionControl.setPrefix(false);
+var tileOk=false;
+var tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
+tiles.on('tileload',function(){tileOk=true});
+setTimeout(function(){if(!tileOk){try{addSchematic()}catch(e){}}},4000);
+var schem=false;
+function addSchematic(){
+if(schem)return;schem=true;
+var sea=css('--sea'),green=css('--green');
+// schematic base: sea, hills and parks
+L.polygon([[41.3300,2.1000],[41.3480,2.1200],[41.3560,2.1400],[41.3600,2.1550],[41.3640,2.1720],[41.3700,2.1790],[41.3735,2.1830],[41.3745,2.1900],[41.3790,2.1960],[41.3860,2.2005],[41.3955,2.2085],[41.4020,2.2155],[41.4075,2.2200],[41.4115,2.2250],[41.4180,2.2275],[41.4300,2.2400],[41.3000,2.2600],[41.3000,2.1000]],{color:sea,fillColor:sea,fillOpacity:1,weight:1,interactive:false}).addTo(map);
+L.polygon([[41.4150,2.0900],[41.4350,2.0900],[41.4350,2.1500],[41.4230,2.1560],[41.4180,2.1480],[41.4130,2.1380],[41.4060,2.1270],[41.4000,2.1150],[41.4000,2.0900]],{color:green,fillColor:green,fillOpacity:1,weight:0,interactive:false}).addTo(map);
+L.polygon([[41.3600,2.1450],[41.3680,2.1440],[41.3720,2.1530],[41.3700,2.1640],[41.3640,2.1700],[41.3600,2.1600]],{color:green,fillColor:green,fillOpacity:1,weight:0,interactive:false}).addTo(map);
+L.circle([41.4145,2.1527],{radius:330,color:green,fillColor:green,fillOpacity:1,weight:0,interactive:false}).addTo(map);
+L.circle([41.3880,2.1860],{radius:300,color:green,fillColor:green,fillOpacity:1,weight:0,interactive:false}).addTo(map);
+[['Collserola',41.4250,2.1200,1],['Montjuïc',41.3650,2.1580,1],['Mediterranean Sea',41.3700,2.2150,1],['Raval',41.3790,2.1690],['Gòtic',41.3835,2.1765],['Born',41.3862,2.1815],['Barceloneta',41.3785,2.1905],['Eixample',41.3950,2.1620],['Gràcia',41.4065,2.1560],['Sants',41.3765,2.1355],['Poble-sec',41.3722,2.1650],['Sant Antoni',41.3790,2.1600],['Poblenou',41.4015,2.2040],['Sagrada Família',41.4060,2.1750],['Les Corts',41.3880,2.1300],['Vallcarca',41.4140,2.1450],['Guinardó',41.4170,2.1690]].forEach(function(h){
+  L.marker([h[1],h[2]],{interactive:false,keyboard:false,icon:L.divIcon({className:'hood'+(h[3]?' big':''),html:'<span>'+h[0]+'</span>',iconSize:[0,0]})}).addTo(map);
+});
+
+}
+var layer=L.layerGroup().addTo(map);
+var userPos=null,userMarker=null;
+function km(a,b){var r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)*Math.sin(dg/2);return 12742*Math.asin(Math.sqrt(x))}
+function dist(v){return km(userPos,[v.lat,v.lng])}
+function fmtKm(d){return d<1?Math.round(d*1000)+' m':d.toFixed(1)+' km'}
+function setStatus(t){document.getElementById('status').textContent=t}
+var markers={},state={cat:'all',q:'',sort:'n',sel:null,picks:{}};
+try{var saved=JSON.parse(localStorage.getItem('bcn-beer-picks')||'{}');if(saved&&typeof saved==='object')state.picks=saved}catch(e){}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmt(v){return v==null?'?':Number(v).toLocaleString('en')}
+function mkIcon(v,sel){var c=CATS[v.cat];return L.divIcon({className:'pin'+(sel?' sel':'')+(v.geo?'':' approx'),html:'<span style="background:'+c.color+';color:'+c.fg+'">'+v.n+'</span>',iconSize:[28,28],iconAnchor:[14,14],popupAnchor:[0,-14]})}
+function gmaps(v){var q=v.flag.indexOf('addr')>-1?v.name+', Barcelona':v.name+', '+v.addr+', Barcelona';return'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
+function popup(v){
+  var c=CATS[v.cat],on=state.picks[v.n];
+  var h='<div class="pp"><span class="tag" style="background:'+c.color+';color:'+c.fg+'">#'+v.n+' · '+c.label+'</span><h3>'+esc(v.name)+'</h3><div class="ad">'+esc(v.addr)+' · '+esc(v.hood)+'</div>'+(userPos?'<div class="ad">'+fmtKm(dist(v))+' from you (straight line)</div>':'');
+  h+='<div class="g"><div><b>'+fmt(v.taps)+'</b><span>taps</span></div><div><b>'+fmt(v.bottles)+'</b><span>bottles</span></div></div>';
+  if(v.flag.indexOf('nums')>-1)h+='<div class="warn">Tap and bottle numbers are not clear on the print.</div>';
+  if(v.flag.indexOf('addr')>-1)h+='<div class="warn">Address partly unclear, so the pin is a rough guess.</div>';
+  if(v.note)h+='<p>'+esc(v.note)+'</p>';
+  if(v.geo)h+='<div class="src">Pin: matched to the address on OpenStreetMap</div>';
+  if(v.src)h+='<div class="src">Background: '+esc(v.src)+'</div>';
+  h+='<div class="acts"><button class="pickbtn'+(on?' on':'')+'" data-pick="'+v.n+'">'+(on?'★ In my crawl':'☆ Add to my crawl')+'</button><a href="'+gmaps(v)+'" target="_blank" rel="noopener">Open in Google Maps</a></div></div>';
+  return h;
+}
+VENUES.forEach(function(v){
+  var m=L.marker([v.lat,v.lng],{icon:mkIcon(v,false),title:v.name,riseOnHover:true});
+  m.bindPopup(function(){return popup(v)},{maxWidth:290,autoPanPadding:[20,60]});
+  m.on('click',function(){select(v.n,false,true)});
+  markers[v.n]=m;
+});
+
+function filtered(){
+  var q=state.q.trim().toLowerCase();
+  var a=VENUES.filter(function(v){
+    if(state.cat==='picks'){if(!state.picks[v.n])return false}
+    else if(state.cat!=='all'&&v.cat!==state.cat)return false;
+    if(q&&(v.name+' '+v.addr+' '+v.hood+' '+CATS[v.cat].label+' '+v.n).toLowerCase().indexOf(q)<0)return false;
+    return true});
+  var s=state.sort;
+  a.sort(function(x,y){
+    if(s==='name')return x.name.localeCompare(y.name);
+    if(s==='near'&&userPos)return dist(x)-dist(y);
+    if(s==='taps'||s==='bottles'){var xv=x[s]==null?-1:x[s],yv=y[s]==null?-1:y[s];return yv-xv||x.n-y.n}
+    return x.n-y.n});
+  return a;
+}
+function renderChips(){
+  var counts={all:VENUES.length,picks:Object.keys(state.picks).length};
+  VENUES.forEach(function(v){counts[v.cat]=(counts[v.cat]||0)+1});
+  var h='<button class="chip" data-cat="all" aria-pressed="'+(state.cat==='all')+'">All <small>'+counts.all+'</small></button>';
+  Object.keys(CATS).forEach(function(k){h+='<button class="chip" data-cat="'+k+'" aria-pressed="'+(state.cat===k)+'" title="'+esc(CATS[k].desc)+'"><i style="background:'+CATS[k].color+'"></i>'+CATS[k].label+' <small>'+counts[k]+'</small></button>'});
+  h+='<button class="chip" data-cat="picks" aria-pressed="'+(state.cat==='picks')+'">★ My crawl <small>'+counts.picks+'</small></button>';
+  document.getElementById('chips').innerHTML=h;
+}
+function renderList(fit){
+  var a=filtered(),list=document.getElementById('list');
+  layer.clearLayers();
+  a.forEach(function(v){layer.addLayer(markers[v.n])});
+  document.getElementById('count').textContent=a.length+' of '+VENUES.length+' venues'+(state.cat==='picks'?' in my crawl':'');
+  if(!a.length){list.innerHTML='<div class="empty">'+(state.cat==='picks'?'No stars yet. Open a pin and tap “Add to my crawl”.':'No venue matches these filters.')+'</div>'}
+  else list.innerHTML=a.map(function(v){
+    var c=CATS[v.cat],on=state.picks[v.n];
+    return '<div class="item'+(state.sel===v.n?' active':'')+'" data-n="'+v.n+'" role="button" tabindex="0"><span class="badge" style="background:'+c.color+';color:'+c.fg+'">'+v.n+'</span><div><div class="nm">'+esc(v.name)+'</div><div class="meta">'+c.label+' · '+esc(v.hood)+(userPos?' · '+fmtKm(dist(v)):'')+'</div></div><div class="nums"><b>'+fmt(v.taps)+'</b> taps<br><b>'+fmt(v.bottles)+'</b> btl <button class="star'+(on?' on':'')+'" data-star="'+v.n+'" aria-label="Toggle in my crawl">'+(on?'★':'☆')+'</button></div></div>';
+  }).join('');
+  if(fit&&a.length){var b=L.latLngBounds(a.map(function(v){return[v.lat,v.lng]}));map.fitBounds(b,{padding:[34,34],maxZoom:15})}
+  renderPicks();
+}
+function renderPicks(){
+  var ks=Object.keys(state.picks).map(Number).sort(function(a,b){return a-b});
+  var el=document.getElementById('picks');
+  if(state.cat!=='picks'||!ks.length){el.className='picks';el.innerHTML='';return}
+  var by={};VENUES.forEach(function(v){by[v.n]=v});
+  el.className='picks show';
+  el.innerHTML='<b>My crawl ('+ks.length+')</b><ol>'+ks.map(function(n){return'<li>'+esc(by[n].name)+' <span style="color:var(--muted)">– '+esc(by[n].addr)+'</span></li>'}).join('')+'</ol><button id="copyp">Copy list</button><textarea id="pta" hidden readonly></textarea>';
+}
+function select(n,fly,fromMap){
+  state.sel=n;var v=VENUES.filter(function(x){return x.n===n})[0];if(!v)return;
+  Object.keys(markers).forEach(function(k){markers[k].setIcon(mkIcon(VENUES[k-1],Number(k)===n))});
+  document.querySelectorAll('.item').forEach(function(e){e.classList.toggle('active',Number(e.dataset.n)===n)});
+  if(fly){
+    if(!layer.hasLayer(markers[n]))layer.addLayer(markers[n]);
+    map.flyTo([v.lat,v.lng],Math.max(map.getZoom(),15.5),{duration:.6});
+    markers[n].openPopup();
+    if(!window.matchMedia('(min-width:900px)').matches)document.getElementById('map').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  if(fromMap&&window.matchMedia('(min-width:900px)').matches){var it=document.querySelector('.item[data-n="'+n+'"]');if(it)it.scrollIntoView({block:'nearest',behavior:'smooth'})}
+}
+function togglePick(n){
+  if(state.picks[n])delete state.picks[n];else state.picks[n]=1;
+  try{localStorage.setItem('bcn-beer-picks',JSON.stringify(state.picks))}catch(e){}
+  renderChips();renderList(false);
+  if(state.sel!=null&&markers[state.sel]&&markers[state.sel].isPopupOpen())markers[state.sel].getPopup().setContent(popup(VENUES[state.sel-1]));
+}
+
+document.getElementById('chips').addEventListener('click',function(e){var b=e.target.closest('.chip');if(!b)return;state.cat=b.dataset.cat;renderChips();renderList(true)});
+document.getElementById('q').addEventListener('input',function(e){state.q=e.target.value;renderList(true)});
+document.getElementById('sort').addEventListener('change',function(e){state.sort=e.target.value;renderList(false)});
+document.getElementById('list').addEventListener('click',function(e){
+  var s=e.target.closest('[data-star]');if(s){e.stopPropagation();togglePick(Number(s.dataset.star));return}
+  var it=e.target.closest('.item');if(it)select(Number(it.dataset.n),true,false)});
+document.getElementById('list').addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('item')){e.preventDefault();select(Number(e.target.dataset.n),true,false)}});
+document.getElementById('map').addEventListener('click',function(e){var b=e.target.closest('[data-pick]');if(b)togglePick(Number(b.dataset.pick))});
+document.getElementById('picks').addEventListener('click',function(e){
+  if(e.target.id!=='copyp')return;
+  var txt=Object.keys(state.picks).map(Number).sort(function(a,b){return a-b}).map(function(n){var v=VENUES[n-1];return v.n+'. '+v.name+' – '+v.addr}).join('\n');
+  var ta=document.getElementById('pta');
+  function fallback(){ta.hidden=false;ta.value=txt;ta.focus();ta.select()}
+  try{navigator.clipboard.writeText(txt).then(function(){e.target.textContent='Copied'},fallback)}catch(err){fallback()}
+});
+
+// stats and legend
+(function(){
+  var taps=0,btl=0,top=VENUES[0];
+  VENUES.forEach(function(v){taps+=v.taps||0;btl+=v.bottles||0;if((v.taps||0)>(top.taps||0))top=v});
+  document.getElementById('stats').innerHTML=[[VENUES.length,'venues'],[taps,'taps'],[btl.toLocaleString('en'),'bottles'],[top.taps,'most taps: '+top.name]].map(function(s){return'<div class="stat"><b>'+s[0]+'</b><span>'+esc(s[1])+'</span></div>'}).join('');
+  document.getElementById('legend').innerHTML='Pin number = brochure number. Colours: '+Object.keys(CATS).map(function(k){return'<span style="color:'+CATS[k].color+'">●</span> '+CATS[k].label}).join(' · ');
+})();
+
+document.getElementById('loc').addEventListener('click',function(){
+  if(!navigator.geolocation){setStatus('Location is not available in this browser.');return}
+  setStatus('Locating you…');
+  try{navigator.geolocation.getCurrentPosition(function(p){
+    userPos=[p.coords.latitude,p.coords.longitude];
+    if(userMarker)map.removeLayer(userMarker);
+    userMarker=L.circleMarker(userPos,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map).bindTooltip('You are here');
+    var o=document.querySelector('#sort option[value="near"]');o.disabled=false;o.textContent='Nearest';
+    document.getElementById('sort').value='near';state.sort='near';
+    renderList(false);
+    var near=filtered()[0],d=near?dist(near):null;
+    if(near&&d<30){map.fitBounds(L.latLngBounds([userPos,[near.lat,near.lng]]),{padding:[50,50],maxZoom:16});setStatus('Nearest: '+near.name+' ('+fmtKm(d)+', straight line). List sorted by distance.')}
+    else setStatus('You are '+(d==null?'?':Math.round(d))+' km from the nearest venue. List sorted by distance.');
+  },function(err){setStatus('Could not get your location ('+((err&&err.message)||'blocked')+'). Some previews block it; open the page in your browser and allow location.')},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
+  catch(e){setStatus('Could not get your location.')}
+});
+
+var GEO_KEY='bcn-beer-geo-v2',geo={};
+try{geo=JSON.parse(localStorage.getItem(GEO_KEY)||'{}')||{}}catch(e){geo={}}
+function applyGeo(v,ll){v.lat=ll[0];v.lng=ll[1];v.geo=true;markers[v.n].setLatLng(ll);markers[v.n].setIcon(mkIcon(v,state.sel===v.n))}
+VENUES.forEach(function(v){if(geo[v.n])applyGeo(v,geo[v.n])});
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+async function nom(params){
+  var r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=es&viewbox=2.05,41.47,2.25,41.32&bounded=1&'+params);
+  if(!r.ok)throw new Error('http '+r.status);
+  return r.json();
+}
+function parseAddr(a){
+  a=a.replace(/,?\s*(local \d+|PB \d+)/gi,'').replace(/\s+bis/i,'').replace(/^Av\.\s*/i,'Avinguda ');
+  var m=a.match(/^(.*?),\s*(\d+)\s*$/);
+  return m?{street:m[1],num:m[2]}:{street:a,num:''};
+}
+async function refine(){
+  var todo=VENUES.filter(function(v){return !v.geo});
+  if(!todo.length){setStatus('All '+VENUES.length+' pins are matched to OpenStreetMap.');return}
+  var fails=0;
+  for(var i=0;i<todo.length;i++){
+    var v=todo[i],hit=null,tries=[];
+    setStatus('Matching venues on OpenStreetMap… '+(i+1)+'/'+todo.length);
+    if(v.flag.indexOf('addr')<0){var pa=parseAddr(v.addr);tries.push('street='+encodeURIComponent((pa.num?pa.num+' ':'')+pa.street)+'&city=Barcelona')}
+    tries.push('q='+encodeURIComponent(v.name.replace(/[“”]/g,'')+', Barcelona'));
+    for(var t=0;t<tries.length&&!hit;t++){
+      try{
+        var j=await nom(tries[t]);fails=0;
+        if(j&&j[0]){var ll=[+j[0].lat,+j[0].lon];if(km(ll,[v.lat,v.lng])<6)hit=ll}
+      }catch(e){fails++;if(fails>=2){setStatus('OpenStreetMap search is not reachable here, so pins stay approximate (dashed).');return}}
+      await sleep(1100);
+    }
+    if(hit){geo[v.n]=hit;applyGeo(v,hit);try{localStorage.setItem(GEO_KEY,JSON.stringify(geo))}catch(e){}}
+  }
+  var n=Object.keys(geo).length;
+  setStatus(n+' of '+VENUES.length+' pins matched to OpenStreetMap.'+(n<VENUES.length?' Dashed pins are still approximate.':''));
+  renderList(false);
+}
+
+renderChips();renderList(true);setTimeout(refine,1200);
+setTimeout(function(){map.invalidateSize()},200);
+window.addEventListener('resize',function(){map.invalidateSize()});
+})();
+</script>
+</body>
+</html>
