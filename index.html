@@ -279,15 +279,16 @@ function renderChips(){
   document.getElementById('chips').innerHTML=h;
 }
 function renderList(fit){
-  var a=filtered(),list=document.getElementById('list');
-  layer.clearLayers();
-  a.forEach(function(v){layer.addLayer(markers[v.n])});
+  var a=filtered(),list=document.getElementById('list'),keep=list.scrollTop;
+  var want={};a.forEach(function(v){want[v.n]=1});
+  VENUES.forEach(function(v){var on=layer.hasLayer(markers[v.n]);if(want[v.n]&&!on)layer.addLayer(markers[v.n]);else if(!want[v.n]&&on)layer.removeLayer(markers[v.n])});
   document.getElementById('count').textContent=a.length+' of '+VENUES.length+' venues'+(state.cat==='picks'?' in my crawl':'');
   if(!a.length){list.innerHTML='<div class="empty">'+(state.cat==='picks'?'No stars yet. Open a pin and tap “Add to my crawl”.':'No venue matches these filters.')+'</div>'}
   else list.innerHTML=a.map(function(v){
     var c=CATS[v.cat],on=state.picks[v.n];
     return '<div class="item'+(state.sel===v.n?' active':'')+'" data-n="'+v.n+'" role="button" tabindex="0"><span class="badge" style="background:'+c.color+';color:'+c.fg+'">'+v.n+'</span><div><div class="nm">'+esc(v.name)+'</div><div class="meta">'+c.label+' · '+esc(v.hood)+(userPos?' · '+fmtKm(dist(v)):'')+'</div></div><div class="nums"><b>'+fmt(v.taps)+'</b> taps<br><b>'+fmt(v.bottles)+'</b> btl <button class="star'+(on?' on':'')+'" data-star="'+v.n+'" aria-label="Toggle in my crawl">'+(on?'★':'☆')+'</button></div></div>';
   }).join('');
+  list.scrollTop=keep;
   if(fit&&a.length){var b=L.latLngBounds(a.map(function(v){return[v.lat,v.lng]}));map.fitBounds(b,{padding:[34,34],maxZoom:15})}
   renderPicks();
 }
@@ -342,7 +343,7 @@ document.getElementById('picks').addEventListener('click',function(e){
   document.getElementById('legend').innerHTML='Pin number = brochure number. Colours: '+Object.keys(CATS).map(function(k){return'<span style="color:'+CATS[k].color+'">●</span> '+CATS[k].label}).join(' · ');
 })();
 
-var watchId=null,accCircle=null,firstFix=true;
+var watchId=null,accCircle=null,firstFix=true,lastUp=0;
 function setUser(p,center){
   userPos=[p.coords.latitude,p.coords.longitude];
   var acc=p.coords.accuracy||50;
@@ -369,7 +370,7 @@ document.getElementById('loc').addEventListener('click',function(){
   try{
     navigator.geolocation.getCurrentPosition(function(p){
       setUser(p,true);
-      try{watchId=navigator.geolocation.watchPosition(function(q){setUser(q,false)},function(){},{enableHighAccuracy:true,maximumAge:5000})}catch(e){}
+      try{watchId=navigator.geolocation.watchPosition(function(q){var now=Date.now();if(userPos&&km(userPos,[q.coords.latitude,q.coords.longitude])<0.02&&now-lastUp<30000)return;lastUp=now;setUser(q,false)},function(){},{enableHighAccuracy:true,maximumAge:5000})}catch(e){}
     },function(err){setStatus('Could not get your location ('+((err&&err.message)||'blocked')+'). Check that location is allowed for this site and for your browser in the phone settings.')},opts);
   }catch(e){setStatus('Could not get your location.')}
 });
