@@ -45,7 +45,7 @@ h1{margin:0;font-size:1.55rem;letter-spacing:-.01em}
 .row input,.row select{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;min-height:40px}
 .row select{flex:0 0 auto}
 .mapbox{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)}
-#map{height:58vh;min-height:360px;background:var(--land)}
+#map{height:62vh;min-height:380px;background:var(--land)}
 .legend{position:absolute;left:8px;bottom:8px;z-index:500;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:.7rem;color:var(--muted);max-width:230px}
 .panel{display:flex;flex-direction:column;min-height:0}
 .count{font-size:.8rem;color:var(--muted);margin:2px 2px 6px}
@@ -70,6 +70,8 @@ h1{margin:0;font-size:1.55rem;letter-spacing:-.01em}
 @media(min-width:900px){
   .wrap{grid-template-columns:380px 1fr;grid-template-rows:auto 1fr;align-items:start}
   .controls{grid-column:1/3}
+  .panel{grid-column:1;grid-row:2}
+  .mapbox{grid-column:2;grid-row:2}
   .panel{height:calc(100vh - 290px);min-height:480px}
   .list{flex:1}
   #map{height:calc(100vh - 290px);min-height:480px}
@@ -94,21 +96,23 @@ h1{margin:0;font-size:1.55rem;letter-spacing:-.01em}
     </div>
   </div>
 
+  <div class="mapbox">
+    <div id="map" aria-label="Map of craft beer venues in Barcelona"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+
   <section class="panel" aria-label="Venue list">
     <div class="note" id="status" aria-live="polite"></div>
     <div class="count" id="count"></div>
     <div class="picks" id="picks"></div>
     <div class="list" id="list"></div>
-    <p class="note">Taps and bottle counts are read off the printed brochure map. Pins start from approximate positions (dashed) and are then matched to each venue with OpenStreetMap’s search, by street address first and by name as a fallback. Map data © OpenStreetMap contributors.</p>
+    <p class="note">Taps and bottle counts are read off the printed brochure map. Pins start from approximate positions (dashed) and are then matched to each venue with OpenStreetMap’s search, by street address first and by name as a fallback. Map data © OpenStreetMap contributors. Hours, ratings and contact details come from Google Maps and can change; beer notes come from Untappd, RateBeer, Birrapedia, Time Out and the venues’ own sites.</p>
   </section>
 
-  <div class="mapbox">
-    <div id="map" aria-label="Map of craft beer venues in Barcelona"></div>
-    <div class="legend" id="legend"></div>
-  </div>
 </main>
 
 <style>
+.me{background:none;border:0}.me span{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;border:3px solid #1a73e8;font-size:22px;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.45)}
 .pin{background:none;border:0}
 .pin span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid #fff;font:700 12px/1 system-ui,sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.45);transition:transform .15s}
 .pin.approx span{opacity:.62;border-style:dashed}
@@ -131,6 +135,7 @@ h1{margin:0;font-size:1.55rem;letter-spacing:-.01em}
 .pp .acts{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
 .pp a{color:var(--accent);font-weight:600;font-size:.84rem}
 .pp .src{font-size:.72rem;color:var(--muted)}
+.pp details{margin:6px 0;font-size:.85rem}.pp .hrs{margin:4px 0 0;color:var(--muted);font-size:.8rem}.pp .ct{font-size:.84rem}.leaflet-popup-content{max-height:60vh;overflow:auto}
 .pp .warn{font-size:.76rem;color:#b3541b}
 .pp .pickbtn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:4px 9px;cursor:pointer;font-size:.82rem}
 .pp .pickbtn.on{background:#e0a400;color:#2a211b;border-color:#e0a400}
@@ -188,6 +193,9 @@ V(37,'Okasional Beer','shop','Carrer Casanova, 11','Eixample Esquerra',6,300,41.
 V(38,'Sol de Gràcia','shop','Xiquets de Valls, 9','Gràcia',3,1200,41.4030,2.1565,'The deepest cellar on the map, at 1,200 bottles.')
 ];
 
+
+var INFO={"1": {"r": "4.5 (1,770)", "pr": "€10–20", "tel": "+34 931 26 90 94", "web": "https://www.instagram.com/barnabrew.born", "h": "Wed–Thu 17:00–23:30 · Fri–Sat 12:00–01:30 · Sun 12:00–23:30", "st": "Belgian-style beers with local, seasonal twists (blond, witbier, dark Moreneta series, Pils Parlament, an East Coast IPA); award-winning at the Brussels Beer Challenge.", "fx": "Industrial-style room with a mural. Veggie burger, croquetes, pastrami bocadillos, vegan and vegetarian dishes, homemade desserts. Dog friendly, takes reservations.", "src": "Barna Brew (wefunder), Birrapedia", "unt": null}, "2": {"r": "4.7 (50)", "pr": "€10–20", "tel": "+34 933 63 13 38", "web": "http://bestiespardes.com/", "h": "Tue–Wed 18:00–00:00 · Thu 18:00–01:00 · Fri 18:00–01:30 · Sat 12:00–16:00, 18:30–01:30", "st": "Craft beer selection plus vermouth and cocktails.", "fx": "Small plates and good coffee. Smaller sibling of La Rovira (#14). Table service.", "note": "Cosy snack bar in Gràcia, the little sibling of La Rovira (#14).", "unt": null}, "3": {"r": "4.6 (4,443)", "pr": "€20–30", "tel": "+34 644 68 90 45", "web": "http://biercab.com/", "h": "Tue–Sat 14:00–00:00 (kitchen Mon–Sat 14:00–23:00)", "st": "Large list of local and international craft beers, 30 taps and about 690 bottles; Black IPA is a regular highlight.", "fx": "Comfort food and tapas: nachos, burgers, patatas bravas, ceviche. Few vegan options. Busiest Thursday to Saturday evenings.", "unt": null}, "4": {"r": "4.4 (1,825)", "pr": "€10–20", "tel": "+34 931 12 43 03", "web": "http://www.bodegafermin.com/", "h": "Mon–Thu, Sun 12:00–00:00 · Fri–Sat 12:00–01:00", "st": "Craft beer alongside house vermouth.", "fx": "Traditional tapas such as banderillas and grilled artichoke. Tiny bar with counter seating and a terrace. No reservations.", "unt": null}, "5": {"r": "4.6 (2,068)", "pr": "€10–20", "tel": "+34 931 29 42 74", "web": "https://catbar.cat/", "h": "Daily 18:15–23:15 (kitchen 18:30–22:30, Fri–Sat to 22:45) · closed 24–25 Dec", "st": "Craft beers and cocktails.", "fx": "A fully vegan bohemian restaurant with cat-themed decor and a piano (listed on Google as Vegan Cat Bar). Dogs welcome, takes reservations.", "note": "Listed on Google as “Vegan Cat Bar”: a quirky all-vegan restaurant with a craft beer list.", "unt": null}, "6": {"r": "4.1 (8,796)", "pr": "€10–60", "tel": "+34 933 02 41 40", "web": "http://www.4gats.com/", "h": "Tue–Fri 11:00–23:00 · Sat 12:00–23:00 · Sun 11:00–17:00", "st": "Beer, cocktails, wine and cava sangria; only one tap.", "fx": "Catalan restaurant: paella, grilled octopus, croquetas. Live piano. Reservations recommended; few vegetarian options.", "note": "Historic Art Nouveau café-restaurant from the 1890s, a former bohemian hangout. Go for the setting; the beer list is small.", "unt": null}, "7": {"r": "5.0 (25)", "pr": "€10–20", "tel": "+34 661 45 90 93", "web": "http://lasitgetana.cat/", "status": "Google describes this bar in the past tense and shows no opening hours, so it may have closed. Check before going.", "st": "Barcelona outpost of the Sitges brewery La Sitgetana (pale ale, Red Rye IPA, Belgian blonde).", "fx": "", "src": "Birrapedia, Time Out", "unt": null}, "8": {"r": "4.8 (690)", "pr": "€10–20", "tel": "+34 603 83 12 41", "web": "http://www.crowncervezabar.com/", "h": "Mon, Wed–Sun 14:00–00:00 (closed Tue)", "st": "Locally brewed Spanish craft beers, plus cocktails, wine and spirits.", "fx": "Hamburgers. Live music and performances. Takes reservations.", "unt": null}, "9": {"r": "4.4 (2,939)", "pr": "€10–20", "web": "https://www.eltap.es/", "h": "Mon–Thu 13:00–16:45, 18:00–23:45 · Fri 13:00–16:45, 18:00–00:45 · Sat 12:00–16:45, 18:00–00:45 · Sun 12:00–16:45, 18:00–23:30", "st": "Extensive craft beer and local draft list.", "fx": "Creative tapas, burgers and plenty of vegan and vegetarian dishes. Outdoor seating, dogs allowed.", "unt": null}, "10": {"r": "4.5 (1,661)", "pr": "€20–30", "tel": "+34 659 00 01 55", "web": "https://www.instagram.com/estraperlobarceloneta", "h": "Mon–Fri 18:00–00:00 · Sat–Sun 12:00–00:00", "st": "Seven craft beer taps and vermouth.", "fx": "Quality tapas (fried egg with Iberian shoulder, croquettes, bravas). Vegetarian and vegan options. No reservations, first come first served.", "note": "Tapas bar with seven craft beer taps and no bottles. Maresme Brewery also makes a beer called Estraperlo; any link is unconfirmed.", "unt": null}, "11": {"r": "4.4 (812)", "pr": "€10–20", "tel": "+34 634 89 84 74", "h": "Tue–Thu 17:30–23:30 · Fri 17:30–00:00 · Sat 12:00–16:00, 18:30–00:00", "st": "Beer, craft beer, cocktails, wine.", "fx": "Croquetas, patatas la europea, beetroot hummus. Dog friendly.", "unt": null}, "12": {"r": "4.5 (2,006)", "pr": "€10–20", "tel": "+34 938 07 41 59", "h": "Mon–Thu 17:00–00:00 · Fri 17:00–00:30 · Sat 12:30–00:30 · Sun 12:30–00:00", "st": "Large selection of craft beers on tap.", "fx": "Burgers, nachos, bravas. Outdoor seating, takes reservations.", "unt": null}, "13": {"r": "4.3 (2,415)", "pr": "€10–20", "tel": "+34 935 30 72 77", "web": "http://lacerveseriaclandestina.cat/", "h": "Tue–Thu 17:30–23:30 · Fri 13:00–01:00 · Sat 12:30–01:00 · Sun 12:00–16:30", "st": "Ales and a broad craft beer list.", "fx": "Bar snacks with vegan and organic options, live performances. Dogs welcome. Busy on Tuesday and Friday evenings.", "unt": null}, "14": {"r": "4.4 (3,244)", "pr": "€10–20", "tel": "+34 934 63 87 88", "web": "https://larovira.shop/", "h": "Mon–Thu, Sun 09:00–00:00 · Fri–Sat 09:00–01:00", "st": "Robust craft beer list.", "fx": "All-day tapas, sandwiches, nachos. Outdoor seating, dogs welcome. Reserve for dinner.", "note": "Gràcia tapas bar that grew out of the legendary Can Comalada; its small sibling is Bèsties Pardes (#2).", "unt": null}, "15": {"r": "4.2 (522)", "pr": "€10–20", "tel": "+34 934 21 64 22", "web": "https://go.nordqr.com/taverna-el-raco-de-sants/", "h": "Mon–Thu, Sun 18:00–02:00 · Fri–Sat 18:00–03:00", "st": "Beer culture paired with Mediterranean tapas, in business since 1985.", "fx": "Wine, cocktails, organic dishes. Dogs welcome, takes reservations.", "unt": null}, "16": {"r": "4.7 (1,241)", "pr": "€10–20", "tel": "+34 931 70 75 66", "web": "http://www.lambicus.com/", "h": "Daily 17:00–00:00 (closed 1 Jan)", "st": "Extensive Belgian beer list, including lambics and Chimay.", "fx": "Cheese and fuet boards, snacks, board games. Dogs allowed, takes reservations.", "unt": null}, "17": {"r": "4.6 (485)", "pr": "€10–20", "h": "Tue–Thu 18:00–00:00 · Fri–Sat 18:00–01:30", "st": "Wide range of global craft beers plus house brews.", "fx": "Brick-walled, women-owned bar. Dogs welcome. Busiest Friday and Saturday nights.", "unt": null}, "18": {"r": "4.5 (296)", "pr": "€1–10", "tel": "+34 933 82 34 06", "h": "Mon–Thu, Sun 18:00–23:00 · Fri–Sat 18:00–01:00", "st": "Craft beers brewed in the Sants neighbourhood.", "fx": "Light bites such as bravas, bar games, live performances. LGBTQ+ friendly, dogs allowed, takes reservations.", "unt": null}, "19": {"r": "4.8 (286)", "pr": "€20–30", "tel": "+34 936 04 27 59", "web": "http://noumades.bar/", "h": "Mon–Thu 17:30–23:30 · Fri 17:30–00:30 · Sat 14:00–00:30 · closed Sun · happy hour Mon–Thu 17:00–19:30", "st": "Craft beers including its own Noumades IPA.", "fx": "Smash burgers and a good vegetarian choice. Vintage room with a fireplace and vinyl music. Dogs welcome.", "unt": null}, "20": {"r": "4.7 (1,004)", "pr": "€10–20", "tel": "+34 934 57 95 50", "web": "https://instagram.com/wawelrestobar", "h": "Mon 18:00–23:00 · Tue–Sat 11:00–23:00 · Sun 11:00–20:00", "st": "National and international craft beers.", "fx": "Polish home cooking: pierogi, bigos, żurek, schnitzel. Rooftop terrace with Sagrada Família views. Vegetarian dishes.", "note": "Polish restaurant with craft beers and a rooftop terrace with Sagrada Família views.", "unt": null}, "21": {"r": "4.6 (403)", "pr": "€10–20", "tel": "+34 934 61 88 75", "web": "https://m.facebook.com/100063622238412/", "status": "Google lists this brewpub as temporarily closed. Check before going.", "st": "Craft beer, often with live music.", "fx": "Dogs allowed.", "unt": null}, "22": {"r": "4.6 (5,046)", "pr": "€10–20", "tel": "+34 935 28 59 89", "web": "https://garagebeer.co/", "h": "Mon–Thu 17:00–00:00 · Fri 17:00–03:00 · Sat 16:00–03:00 · Sun 16:00–00:00 (closed 24 and 31 Dec)", "st": "Modern IPAs and hazy beers, experimental sours and collaborations. Untappd rates the brewery 3.9 over roughly 800,000 ratings (snapshot).", "fx": "Beer-and-ham focaccia, hummus, charcuterie, Patatas Garage. Sofas next to the tanks, terrace, dog friendly.", "unt": "https://untappd.com/GarageBeerCo"}, "23": {"r": "4.4 (1,713)", "pr": "€10–20", "tel": "+34 932 37 95 94", "web": "https://lacervesera.net/", "h": "Mon–Thu, Sun 17:00–01:00 · Fri–Sat 17:00–02:30 (closed 24–26 and 30–31 Dec)", "st": "English-style beers made with unusual local ingredients such as mint, spice, orange and mushrooms; a pioneer since 1996.", "fx": "Homemade tapas, bravas, nachos, live music, guided tastings.", "unt": null}, "24": {"r": "4.8 (117)", "tel": "+34 603 29 36 29", "web": "https://www.instagram.com/orient_street_brewery", "h": "Wed–Thu 18:00–00:00 · Fri 18:00–01:00 · Sat 12:00–16:00, 18:00–01:00 · Sun 12:00–16:00, 18:00–22:00", "st": "House beers from La Sitgetana and Orient Street (known for fruited sours and lambic-style beers), plus guest cans and bottles.", "fx": "Simple tapas. See the brewery working in the room. LGBTQ+ friendly. For groups over eight, book via WhatsApp.", "unt": null}, "25": {"r": "4.4 (1,100)", "pr": "€10–20", "tel": "+34 934 61 86 19", "web": "http://www.tabarlot.com/", "status": "Google describes this as a former restaurant and bar, so it may have closed. Check before going.", "st": "Beers from a Catalan craft brewery, brewed in Barcelona.", "fx": "Tapas and meatballs.", "unt": null}, "26": {"r": "4.6 (1,627)", "pr": "€10–20", "tel": "+34 934 69 53 73", "web": "https://garagebeer.co/", "h": "Mon–Thu 17:00–00:00 · Fri 17:00–01:00 · Sat 13:00–01:00 · Sun 13:00–00:00 (closed 24 and 31 Dec)", "st": "Twenty tap lines of Garage beers: hazy IPAs, sours and more.", "fx": "Pizzettes and Patatas Garage. Terrace near Bogatell beach, dogs welcome. No bookings per Garage’s site.", "unt": "https://untappd.com/GarageBeerCo"}, "27": {"r": "4.5 (772)", "pr": "€10–20", "tel": "+34 933 63 77 76", "web": "https://www.galacticbearbrewing.com/taproom", "h": "Tue–Thu 17:00–23:00 · Fri–Sat 17:00–00:00 (closed 25 Dec)", "st": "Official taproom of Galactic Bear: West Coast-style ales and lagers on 15 rotating taps.", "fx": "Cocktails, organic dishes, trivia nights and live music. Kids’ menu, dogs allowed.", "addr": "Carrer de la Diputació, 30", "flag": "", "note": "Galactic Bear’s taproom. The address is hard to read on the print, so it is taken from Google Maps.", "unt": null}, "28": {"r": "4.5 (992)", "pr": "€10–20", "tel": "+34 688 78 25 27", "web": "https://www.maresmebrewery.com/pages/taproom-cervesa-artesana-barcelona", "h": "Mon 17:00–23:30 · Tue–Thu, Sun 17:00–00:00 · Fri–Sat 17:00–01:00", "st": "15 rotating taps: Munich Helles (#1) and Märzen (#2), hazy IPAs and pale ales, a bourbon-barrel stout (Antracita).", "fx": "Burgers, tapas and nachos from its own kitchen. Outdoor seating, takes reservations.", "addr": "Carrer de Sepúlveda, 164", "flag": "", "note": "Maresme Brewery started in 2017 in Montgat. The Sant Antoni taproom is at Sepúlveda 164 (number taken from Google Maps; unclear on the print).", "unt": "https://untappd.com/b/maresme-brewery-maresme-2-marzen/3116489"}, "29": {"r": "4.8 (212)", "tel": "+34 620 11 90 90", "web": "http://www.galacticbearbrewing.com/", "h": "Wed 16:00–20:00 · Thu–Sat 17:00–22:30", "st": "West Coast styles: ales, lagers, hazy IPA and beer flights, plus guest craft beers.", "fx": "Brewery store with direct sales; wheelchair accessible. Brewery experiences are offered in English, Spanish and Italian.", "unt": null}, "30": {"r": "4.8 (228)", "pr": "€10–20", "tel": "+34 613 16 96 81", "web": "http://www.cervesers.cat/", "h": "Google lists Thursday 14:00–16:00 only. Tastings and factory tours are run on set evenings (e.g. Fridays 19:30); book ahead.", "st": "A cooperative of member brewers with more than 15 beers.", "fx": "Guided tours with tastings and food pairings. Dogs welcome outside.", "addr": "Passatge de Ratés, 13", "flag": "nums", "note": "Cooperative brewery of Poblenou (Cervesers Artesans de Catalunya). The address is hard to read on the print, so it is taken from Google Maps.", "unt": null}, "31": {"r": "5.0 (49)", "tel": "+34 681 86 20 04", "web": "https://redhoof.beer/", "h": "Mon–Tue 17:00–21:30 · Wed–Fri 16:00–21:30 · Sat–Sun 14:00–21:30", "st": "A curated craft beer selection with strong recommendations.", "fx": "Relaxed bar-and-shop atmosphere, wheelchair accessible.", "unt": null}, "32": {"r": "4.7 (409)", "tel": "+34 931 16 87 14", "web": "https://beerstorebcn.com/", "h": "Mon–Thu 11:00–14:00, 17:00–21:00 · Fri–Sat 11:00–14:00, 17:00–22:00", "st": "International, Belgian and craft beers, rotating taps, home-brewing equipment.", "fx": "On-site tasting, delivery and pickup.", "unt": null}, "33": {"r": "4.9 (142)", "tel": "+34 931 71 81 89", "web": "http://www.lambicus.com/", "h": "Mon–Fri 10:30–14:00, 17:00–20:00 · Sat 12:00–14:00 (until 21:00 on weekdays 14–23 Dec; closed 25–26 Dec, 1 and 6 Jan)", "st": "Belgian beers, with a speciality in traditional lambics.", "fx": "Online shop; shares its address with Lambicus Shop (#36). Hours are those of Lambicus Shop.", "note": "Online Belgian beer shop at the same address as Lambicus Shop (#36).", "unt": null}, "34": {"r": "4.7 (190)", "tel": "+34 935 04 54 09", "h": "Mon–Thu 11:00–14:30, 17:00–21:00 · Fri 11:00–14:30, 17:00–22:00 · Sat 12:00–14:30, 17:00–22:00", "st": "Spanish and Catalan craft beers and IPAs.", "fx": "Tables for in-store tastings, delivery and pickup.", "unt": null}, "35": {"r": "4.8 (288)", "tel": "+34 935 00 63 67", "web": "https://www.espiga.cat/", "h": "Mon–Thu 12:00–15:00, 16:30–21:00 · Fri 13:00–15:00, 16:30–22:00 · Sat 12:00–15:00, 16:00–21:00", "st": "Craft beers in cans.", "fx": "Natural wines and other artisan products.", "unt": null}, "36": {"r": "4.9 (142)", "tel": "+34 931 71 81 89", "web": "http://www.lambicus.com/", "h": "Mon–Fri 10:30–14:00, 17:00–20:00 · Sat 12:00–14:00 (until 21:00 on weekdays 14–23 Dec; closed 25–26 Dec, 1 and 6 Jan)", "st": "The place in town for Belgian beer and lambics, plus specialty glasses.", "fx": "Delivery and pickup, wheelchair accessible.", "unt": null}, "37": {"r": "4.8 (369)", "tel": "+34 931 37 69 06", "web": "https://www.okasional-beer.com/", "h": "Mon–Tue, Sat 11:00–14:00, 16:00–20:30 · Wed 11:00–14:00, 16:00–20:00 · Thu 11:00–20:30 · Fri 11:00–14:00, 16:00–21:00", "st": "Large international craft selection with rotating taps.", "fx": "Bottle shop and bar with exposed brick; tastings, delivery.", "unt": null}, "38": {"r": "4.8 (160)", "tel": "+34 934 61 70 32", "web": "https://soldegracia.com/", "status": "Google lists this shop as temporarily closed. Check before going.", "st": "Domestic and imported craft beers, including Polish varieties.", "fx": "", "unt": null}};
+VENUES.forEach(function(v){var i=INFO[v.n]||{};Object.keys(i).forEach(function(k){v[k]=i[k]});if(!v.unt)v.unt='https://untappd.com/search?q='+encodeURIComponent(v.name.replace(/[“”]/g,'')+' Barcelona');v.rb='https://www.ratebeer.com/search?q='+encodeURIComponent(v.name.replace(/[“”]/g,''))});
 var css=function(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()};
 var map=L.map('map',{zoomControl:true,minZoom:12,maxZoom:18,zoomSnap:.5,attributionControl:true,preferCanvas:false});
 map.setView([41.3925,2.1690],13);map.attributionControl.setPrefix(false);
@@ -225,12 +233,18 @@ function gmaps(v){var q=v.flag.indexOf('addr')>-1?v.name+', Barcelona':v.name+',
 function popup(v){
   var c=CATS[v.cat],on=state.picks[v.n];
   var h='<div class="pp"><span class="tag" style="background:'+c.color+';color:'+c.fg+'">#'+v.n+' · '+c.label+'</span><h3>'+esc(v.name)+'</h3><div class="ad">'+esc(v.addr)+' · '+esc(v.hood)+'</div>'+(userPos?'<div class="ad">'+fmtKm(dist(v))+' from you (straight line)</div>':'');
-  h+='<div class="g"><div><b>'+fmt(v.taps)+'</b><span>taps</span></div><div><b>'+fmt(v.bottles)+'</b><span>bottles</span></div></div>';
-  if(v.flag.indexOf('nums')>-1)h+='<div class="warn">Tap and bottle numbers are not clear on the print.</div>';
+  if(v.status)h+='<div class="warn">⚠ '+esc(v.status)+'</div>';
+  h+='<div class="g"><div><b>'+fmt(v.taps)+'</b><span>taps</span></div><div><b>'+fmt(v.bottles)+'</b><span>bottles</span></div>'+(v.r?'<div><b>★ '+esc(v.r.split(' ')[0])+'</b><span>'+esc(v.r.split(' ').slice(1).join(' '))+(v.pr?' · '+esc(v.pr):'')+'</span></div>':'')+'</div>';
+  if(v.flag.indexOf('nums')>-1&&v.n===29)h+='<div class="warn">Tap and bottle numbers are not clear on the print.</div>';
   if(v.flag.indexOf('addr')>-1)h+='<div class="warn">Address partly unclear, so the pin is a rough guess.</div>';
   if(v.note)h+='<p>'+esc(v.note)+'</p>';
+  if(v.st)h+='<p><b>Beer:</b> '+esc(v.st)+'</p>';
+  if(v.fx)h+='<p><b>Food &amp; extras:</b> '+esc(v.fx)+'</p>';
+  if(v.h)h+='<details><summary><b>Opening hours</b></summary><p class="hrs">'+esc(v.h).replace(/ · /g,'<br>')+'</p></details>';
+  if(v.tel||v.web){h+='<p class="ct">'+(v.tel?'<a href="tel:'+esc(v.tel.replace(/\s/g,''))+'">'+esc(v.tel)+'</a>':'')+(v.tel&&v.web?' · ':'')+(v.web?'<a href="'+esc(v.web)+'" target="_blank" rel="noopener">Website</a>':'')+'</p>'}
+  h+='<p class="ct"><a href="'+esc(v.unt)+'" target="_blank" rel="noopener">Untappd</a> · <a href="'+esc(v.rb)+'" target="_blank" rel="noopener">RateBeer</a></p>';
   if(v.geo)h+='<div class="src">Pin: matched to the address on OpenStreetMap</div>';
-  if(v.src)h+='<div class="src">Background: '+esc(v.src)+'</div>';
+  h+='<div class="src">Hours, ratings and contact: Google Maps (Dec 2026, check before going).'+(v.src?' Beer notes: '+esc(v.src)+'.':'')+'</div>';
   h+='<div class="acts"><button class="pickbtn'+(on?' on':'')+'" data-pick="'+v.n+'">'+(on?'★ In my crawl':'☆ Add to my crawl')+'</button><a href="'+gmaps(v)+'" target="_blank" rel="noopener">Open in Google Maps</a></div></div>';
   return h;
 }
@@ -328,21 +342,36 @@ document.getElementById('picks').addEventListener('click',function(e){
   document.getElementById('legend').innerHTML='Pin number = brochure number. Colours: '+Object.keys(CATS).map(function(k){return'<span style="color:'+CATS[k].color+'">●</span> '+CATS[k].label}).join(' · ');
 })();
 
+var watchId=null,accCircle=null,firstFix=true;
+function setUser(p,center){
+  userPos=[p.coords.latitude,p.coords.longitude];
+  var acc=p.coords.accuracy||50;
+  if(!userMarker){
+    userMarker=L.marker(userPos,{icon:L.divIcon({className:'me',html:'<span>🍺</span>',iconSize:[40,40],iconAnchor:[20,20]}),zIndexOffset:2000,keyboard:false}).addTo(map).bindTooltip('You are here');
+    try{accCircle=L.circle(userPos,{radius:acc,color:'#1a73e8',weight:1,fillColor:'#1a73e8',fillOpacity:.1,interactive:false}).addTo(map)}catch(e){accCircle=null}
+  }else{userMarker.setLatLng(userPos);if(accCircle){accCircle.setLatLng(userPos);accCircle.setRadius(acc)}}
+  var o=document.querySelector('#sort option[value="near"]');o.disabled=false;o.textContent='Nearest';
+  if(center){
+    document.getElementById('sort').value='near';state.sort='near';
+  }
+  renderList(false);
+  if(center){
+    var near=filtered()[0],d=near?dist(near):null;
+    if(near&&d<30){map.fitBounds(L.latLngBounds([userPos,[near.lat,near.lng]]),{padding:[60,60],maxZoom:16});setStatus('Nearest: '+near.name+' ('+fmtKm(d)+', straight line). Your position updates as you move.')}
+    else{map.setView(userPos,15);setStatus('You are '+(d==null?'?':Math.round(d))+' km from the nearest venue. Showing your position.')}
+  }
+}
 document.getElementById('loc').addEventListener('click',function(){
   if(!navigator.geolocation){setStatus('Location is not available in this browser.');return}
+  if(userPos&&userMarker){map.setView(userPos,Math.max(map.getZoom(),15));return}
   setStatus('Locating you…');
-  try{navigator.geolocation.getCurrentPosition(function(p){
-    userPos=[p.coords.latitude,p.coords.longitude];
-    if(userMarker)map.removeLayer(userMarker);
-    userMarker=L.circleMarker(userPos,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map).bindTooltip('You are here');
-    var o=document.querySelector('#sort option[value="near"]');o.disabled=false;o.textContent='Nearest';
-    document.getElementById('sort').value='near';state.sort='near';
-    renderList(false);
-    var near=filtered()[0],d=near?dist(near):null;
-    if(near&&d<30){map.fitBounds(L.latLngBounds([userPos,[near.lat,near.lng]]),{padding:[50,50],maxZoom:16});setStatus('Nearest: '+near.name+' ('+fmtKm(d)+', straight line). List sorted by distance.')}
-    else setStatus('You are '+(d==null?'?':Math.round(d))+' km from the nearest venue. List sorted by distance.');
-  },function(err){setStatus('Could not get your location ('+((err&&err.message)||'blocked')+'). Some previews block it; open the page in your browser and allow location.')},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
-  catch(e){setStatus('Could not get your location.')}
+  var opts={enableHighAccuracy:true,timeout:20000,maximumAge:10000};
+  try{
+    navigator.geolocation.getCurrentPosition(function(p){
+      setUser(p,true);
+      try{watchId=navigator.geolocation.watchPosition(function(q){setUser(q,false)},function(){},{enableHighAccuracy:true,maximumAge:5000})}catch(e){}
+    },function(err){setStatus('Could not get your location ('+((err&&err.message)||'blocked')+'). Check that location is allowed for this site and for your browser in the phone settings.')},opts);
+  }catch(e){setStatus('Could not get your location.')}
 });
 
 var GEO_KEY='bcn-beer-geo-v2',geo={};
